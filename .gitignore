@@ -1,0 +1,22 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Segredos e ambiente local
+.env
+.env.*
+!.env.example
+
+# Editor / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Contexto local do Claude e planejamento (não versionar)
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+*.plan.md
+plans/
