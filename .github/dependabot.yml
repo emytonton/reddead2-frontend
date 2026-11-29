@@ -10,7 +10,7 @@ updates:
     ignore:
       # typescript-eslint 8.x supports only TypeScript < 6.1; remove once it supports newer versions.
       - dependency-name: typescript
-        versions: [">=6.1.0"]
+        versions: ['>=6.1.0']
   - package-ecosystem: github-actions
     directory: /
     schedule:
