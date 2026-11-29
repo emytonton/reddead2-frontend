@@ -1,0 +1,20 @@
+@import 'tailwindcss';
+
+/* Tema faroeste próprio (sem artes ou marcas oficiais do jogo). */
+@theme {
+  --color-leather: #1c1410;
+  --color-saddle: #3b2a1f;
+  --color-parchment: #f2e6cf;
+  --color-dust: #b9a68a;
+  --color-blood: #c8102e;
+  --font-display: 'Georgia', 'Times New Roman', serif;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-leather text-parchment antialiased;
+  min-height: 100dvh;
+}
