@@ -24,6 +24,12 @@ export default defineConfig({
       VITE_SUPABASE_URL: 'http://supabase.test',
       VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
     },
-    coverage: { provider: 'v8', include: ['src/**'], exclude: ['src/test/**', 'src/main.tsx'] },
+    coverage: {
+      provider: 'v8',
+      include: ['src/**'],
+      exclude: ['src/test/**', 'src/main.tsx', 'src/**/*.d.ts', 'src/**/*.test.{ts,tsx}'],
+      // Regra do projeto: 100% de cobertura, exigida no CI.
+      thresholds: { lines: 100, branches: 100, functions: 100, statements: 100 },
+    },
   },
 })
