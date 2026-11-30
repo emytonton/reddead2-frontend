@@ -18,3 +18,34 @@ body {
   @apply bg-leather text-parchment antialiased;
   min-height: 100dvh;
 }
+
+@layer components {
+  .card {
+    @apply rounded-lg border border-saddle bg-saddle/30 p-4 transition-colors;
+  }
+
+  .field {
+    @apply rounded border border-saddle bg-leather px-3 py-2 text-parchment placeholder:text-dust/60 focus:border-dust focus:outline-none;
+  }
+
+  .btn {
+    @apply rounded border border-dust/60 px-4 py-2 font-semibold transition-colors hover:bg-saddle disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply border-blood bg-blood text-parchment hover:bg-blood/80;
+  }
+
+  .btn-danger {
+    @apply border-blood text-blood hover:bg-blood/10;
+  }
+
+  /* Etapa de um item (estudar, esfolar...). Marcada = aria-pressed. */
+  .step {
+    @apply rounded-full border border-saddle px-3 py-1 text-sm transition-colors hover:border-dust aria-pressed:border-blood aria-pressed:bg-blood/20;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-dust;
+  }
+}
