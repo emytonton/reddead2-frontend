@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import type { Category } from '@/i18n/messages'
 
@@ -70,9 +70,10 @@ export function useCategoryProgress(category: Category | undefined) {
   const api = useApi()
   return useQuery({
     queryKey: keys.progress(category ?? 'mission'),
-    queryFn: () =>
-      unwrap(api.GET('/progress/items', { params: { query: { category: category ?? null } } })),
-    enabled: category !== undefined,
+    // Sem categoria (item ainda carregando), não busca.
+    queryFn: category
+      ? () => unwrap(api.GET('/progress/items', { params: { query: { category } } }))
+      : skipToken,
   })
 }
 
