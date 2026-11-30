@@ -95,6 +95,7 @@ const pt = {
       'Apaga todo o seu progresso e as configurações deste app. A conta de login continua existindo.',
     deleteConfirm: 'Tem certeza? Isso não pode ser desfeito.',
     deleteYes: 'Sim, excluir tudo',
+    deleted: 'Seus dados foram excluídos.',
   },
   languages: { pt: 'Português', en: 'English' } satisfies Record<Language, string>,
   categories: {
@@ -227,6 +228,7 @@ const en: Messages = {
       'Deletes all your progress and settings in this app. Your sign-in account still exists.',
     deleteConfirm: 'Are you sure? This cannot be undone.',
     deleteYes: 'Yes, delete everything',
+    deleted: 'Your data was deleted.',
   },
   languages: pt.languages,
   categories: {
