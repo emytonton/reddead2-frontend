@@ -13,6 +13,19 @@ export default defineConfig({
   build: {
     // Source maps públicos expõem o código-fonte original; ficam desligados em produção.
     sourcemap: false,
+    rolldownOptions: {
+      output: {
+        // Bibliotecas em arquivos próprios: mudam pouco e ficam em cache entre deploys.
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            { name: 'supabase', test: /node_modules[\\/]@supabase[\\/]/ },
+            { name: 'tanstack', test: /node_modules[\\/]@tanstack[\\/]/ },
+            { name: 'vendor', test: /node_modules[\\/]/ },
+          ],
+        },
+      },
+    },
   },
   test: {
     globals: true,
