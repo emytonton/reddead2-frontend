@@ -119,6 +119,7 @@ export const mission = makeItem({
   name_en: 'Outlaws from the West',
   name_pt: 'Fora da Lei do Oeste',
   chapter: 'chapter-1',
+  order: 1,
   steps: [
     {
       id: 41,

@@ -3,7 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import type { Item, ItemProgress } from '@/api/types'
 import { mockApi } from '@/test/api'
 import { renderApp } from '@/test/app'
-import { categories, compendium, deer, eagle, mission, wolf } from '@/test/fixtures'
+import { categories, compendium, deer, eagle, makeItem, mission, wolf } from '@/test/fixtures'
 
 const wolfDone: ItemProgress = {
   item_id: wolf.id,
@@ -22,18 +22,33 @@ function mockCategory(items: Item[], progress: ItemProgress[] = []) {
   return mockApi('get', '/progress/items', progress)
 }
 
+/** Nomes dos itens visíveis (links para a página do item). */
 function names() {
-  return within(screen.getByRole('list'))
+  return screen
     .getAllByRole('link')
-    .map((link) => link.textContent)
+    .filter((link) => link.getAttribute('href')?.startsWith('/item/'))
+    .map((link) => link.querySelector('h3')?.textContent ?? link.textContent)
 }
 
 describe('CategoryPage', () => {
+  it('visitante vê a lista e, ao marcar uma etapa, vai para a entrada', async () => {
+    const progress = mockCategory([wolf, deer])
+    const { user, history } = renderApp('/c/animal?q=lobo', { session: null })
+    const wolfSteps = within(await screen.findByRole('group', { name: 'Lobo Cinzento' }))
+    expect(progress).toHaveLength(0)
+    await user.click(wolfSteps.getByRole('button', { name: /Estudar/ }))
+    await waitFor(() => {
+      expect(history.location.pathname).toBe('/login')
+    })
+    expect(history.location.search).toContain('redirect=%2Fc%2Fanimal%3Fq%3Dlobo')
+  })
+
   it('lista os itens com etapas e progresso', async () => {
     mockCategory([wolf, deer, eagle], [wolfDone])
     renderApp('/c/animal')
-    expect(await screen.findByRole('heading', { name: 'Animais' })).toBeInTheDocument()
-    expect(screen.getByText('1 de 3')).toBeInTheDocument()
+    expect(await screen.findByLabelText('Buscar')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Animais' })).toBeInTheDocument()
+    expect(screen.getByText('1 de 3 concluídos')).toBeInTheDocument()
     expect(names()).toEqual(['Lobo Cinzento', 'Cervo-de-cauda-branca', 'Bald Eagle'])
     expect(screen.getByRole('link', { name: 'Lobo Cinzento' })).toHaveAttribute('href', '/item/1')
     expect(screen.getByText('Mamíferos · Grizzlies')).toBeInTheDocument()
@@ -48,7 +63,7 @@ describe('CategoryPage', () => {
   it('filtra por busca sem acento, grupo e situação', async () => {
     mockCategory([wolf, deer, eagle], [wolfDone])
     const { user, history } = renderApp('/c/animal')
-    await screen.findByRole('heading', { name: 'Animais' })
+    await screen.findByLabelText('Buscar')
 
     await user.type(screen.getByLabelText('Buscar'), 'CERVO{Enter}')
     expect(names()).toEqual(['Cervo-de-cauda-branca'])
@@ -80,13 +95,14 @@ describe('CategoryPage', () => {
     await user.selectOptions(screen.getByLabelText('Capítulo'), 'chapter-1')
     expect(names()).toEqual(['Fora da Lei do Oeste'])
     await user.selectOptions(screen.getByLabelText('Capítulo'), '')
-    expect(screen.getByText('Capítulo 1', { selector: 'span' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Capítulo 1' })).toBeInTheDocument()
+    expect(screen.getByText('Nº 1')).toBeInTheDocument()
   })
 
   it('ignora filtros inválidos na URL', async () => {
     mockCategory([wolf])
     renderApp('/c/animal?status=talvez&chapter=chapter-9')
-    expect(await screen.findByRole('heading', { name: 'Animais' })).toBeInTheDocument()
+    expect(await screen.findByLabelText('Situação')).toBeInTheDocument()
     expect(screen.getByLabelText('Situação')).toHaveValue('all')
   })
 
@@ -173,5 +189,69 @@ describe('CategoryPage', () => {
     mockApi('get', '/progress/items', [])
     await user.click(screen.getByRole('button', { name: 'Tentar de novo' }))
     expect(await screen.findByRole('heading', { name: 'Animais' })).toBeInTheDocument()
+  })
+})
+
+describe('CategoryPage: personagens e missões', () => {
+  it('personagens são só enciclopédia: sem progresso nem situação', async () => {
+    const dutch = makeItem({
+      id: 60,
+      category: 'character',
+      slug: 'dutch-van-der-linde',
+      name_en: 'Dutch van der Linde',
+      name_pt: null,
+    })
+    const items = mockApi('get', '/catalog/items', {
+      items: [dutch],
+      total: 1,
+      limit: 500,
+      offset: 0,
+    })
+    mockApi('get', '/catalog/categories', [])
+    renderApp('/c/character')
+    expect(await screen.findByText('1 registros')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Situação')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Concluído/ })).not.toBeInTheDocument()
+    expect(names()).toEqual(['Dutch van der Linde'])
+    expect(items[0]?.url.searchParams.get('category')).toBe('character')
+  })
+
+  it('missão concluída ganha carimbo e mostra as etiquetas', async () => {
+    const tagged = { ...mission, tags: ['honor', 'segredo'] }
+    mockCategory(
+      [tagged],
+      [
+        {
+          item_id: mission.id,
+          completed: true,
+          steps: [{ step_id: 41, slug: 'complete', count: 1, completed: true }],
+          updated_at: null,
+        },
+      ],
+    )
+    renderApp('/c/mission')
+    expect(await screen.findByText('Honra · segredo')).toBeInTheDocument()
+    expect(screen.getByText('Concluído', { selector: '.stamp' })).toBeInTheDocument()
+  })
+
+  it('missões mostram o começo da descrição', async () => {
+    const described = makeItem({
+      id: 70,
+      category: 'stranger_mission',
+      slug: 'fundraiser',
+      name_en: 'Fundraiser',
+      description_en: 'A woman collects donations.',
+      description_pt: 'Uma mulher recolhe doações.\n\nDoar dá honra.',
+    })
+    mockCategory([described])
+    renderApp('/c/stranger_mission')
+    expect(await screen.findByText('Uma mulher recolhe doações.')).toBeInTheDocument()
+    expect(screen.queryByText(/Doar dá honra/)).not.toBeInTheDocument()
+  })
+
+  it('na linha do tempo, a descrição aparece embaixo do nome', async () => {
+    mockCategory([{ ...mission, description_en: 'Arthur goes fishing.', description_pt: null }])
+    renderApp('/c/mission')
+    expect(await screen.findByText('Arthur goes fishing.')).toBeInTheDocument()
   })
 })
