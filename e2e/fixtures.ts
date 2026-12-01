@@ -80,6 +80,8 @@ async function fakeApi(page: Page) {
     if (url.pathname === '/me/settings')
       return route.fulfill(json({ current_chapter: null, language: 'pt' }))
     if (url.pathname === '/progress/summary') return route.fulfill(json(summary))
+    if (url.pathname === '/progress/missing')
+      return route.fulfill(json({ items: [wolf], total: 1, limit: 4, offset: 0 }))
     if (url.pathname === '/catalog/categories')
       return route.fulfill(json([{ category: 'animal', total: 1, groups: [] }]))
     if (url.pathname === '/catalog/items')

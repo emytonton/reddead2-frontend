@@ -1,19 +1,21 @@
 import { expect, signIn, test } from './fixtures'
 
-test('sem login mostra a tela de entrada', async ({ page }) => {
+test('sem login dá para explorar; marcar uma etapa leva para a entrada', async ({ page }) => {
   await page.goto('/c/animal')
+  const wolf = page.getByRole('group', { name: 'Lobo Cinzento' })
+  await wolf.getByRole('button', { name: /Estudar/ }).click()
   await expect(page).toHaveURL(/\/login\?redirect=/)
-  await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Registro de Entrada' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Entrar com Google' })).toBeVisible()
-  await expect(page.getByText('Projeto de fã, sem vínculo com a Rockstar Games.')).toBeVisible()
+  await expect(page.getByText(/Projeto de fã/)).toBeVisible()
 })
 
 test('logado, marca as etapas de um animal até concluir', async ({ page, api }) => {
   await signIn(page)
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Seu progresso' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Faltam 180 marcos.' })).toBeVisible()
 
-  await page.getByRole('link', { name: /Animais/ }).click()
+  await page.getByRole('link', { name: /^Animais:/ }).click()
   await expect(page).toHaveURL('/c/animal')
 
   const steps = page.getByRole('group', { name: 'Lobo Cinzento' })
@@ -23,7 +25,7 @@ test('logado, marca as etapas de um animal até concluir', async ({ page, api })
     'aria-pressed',
     'true',
   )
-  await expect(page.getByText('1 de 1', { exact: true })).toBeVisible()
+  await expect(page.getByText('1 de 1 concluídos')).toBeVisible()
   expect([...api.marked].sort()).toEqual([11, 12])
 
   await page.getByLabel('Situação').selectOption('missing')
