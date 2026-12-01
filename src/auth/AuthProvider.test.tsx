@@ -99,6 +99,22 @@ describe('AuthProvider', () => {
     await expect(result.current.signOut()).rejects.toMatchObject({ code: 'unknown' })
   })
 
+  it('pede o e-mail de redefinição e troca a senha', async () => {
+    const { result, fake } = setup()
+    await waitFor(() => {
+      expect(result.current.session).not.toBeNull()
+    })
+    await result.current.requestPasswordReset('a@b.c')
+    expect(fake.client.resetPasswordForEmail).toHaveBeenCalledWith('a@b.c', {
+      redirectTo: `${window.location.origin}/reset-password`,
+    })
+    await result.current.updatePassword('senha-nova-1')
+    expect(fake.client.updateUser).toHaveBeenCalledWith({ password: 'senha-nova-1' })
+
+    fake.client.updateUser.mockResolvedValueOnce(authError('same_password') as never)
+    await expect(result.current.updatePassword('senha-nova-1')).rejects.toBeInstanceOf(AuthFailure)
+  })
+
   it('ignora a sessão salva que chega depois de desmontar', async () => {
     const fake = fakeAuthClient(fakeSession())
     const { unmount } = render(

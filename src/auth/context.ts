@@ -10,6 +10,8 @@ export type AuthClient = Pick<
   | 'signInWithPassword'
   | 'signUp'
   | 'signOut'
+  | 'resetPasswordForEmail'
+  | 'updateUser'
 >
 
 /** Erro de login com o código do Supabase (ex.: `invalid_credentials`), traduzido na tela. */
@@ -31,6 +33,9 @@ export interface AuthState {
   /** Retorna `true` se a conta precisa de confirmação por e-mail antes do login. */
   signUp: (email: string, password: string) => Promise<boolean>
   signOut: () => Promise<void>
+  /** Envia o e-mail com o link para criar uma senha nova. */
+  requestPasswordReset: (email: string) => Promise<void>
+  updatePassword: (password: string) => Promise<void>
 }
 
 export const AuthContext = createContext<AuthState | null>(null)

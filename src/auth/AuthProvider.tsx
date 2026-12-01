@@ -65,6 +65,16 @@ export function AuthProvider({ client, fallback, children }: Props) {
         const { error } = await client.signOut()
         check(error)
       },
+      requestPasswordReset: async (email) => {
+        const { error } = await client.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/reset-password`,
+        })
+        check(error)
+      },
+      updatePassword: async (password) => {
+        const { error } = await client.updateUser({ password })
+        check(error)
+      },
     }
   }, [client, session])
 

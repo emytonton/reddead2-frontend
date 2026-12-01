@@ -50,6 +50,8 @@ export function fakeAuthClient(initial: Session | null = null) {
       emit('SIGNED_OUT', null)
       return Promise.resolve({ error: null })
     }),
+    resetPasswordForEmail: vi.fn(() => Promise.resolve(ok)),
+    updateUser: vi.fn(() => Promise.resolve({ data: { user: null }, error: null })),
   }
   return { client, asAuthClient: client as unknown as AuthClient, emit }
 }
