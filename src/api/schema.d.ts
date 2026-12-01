@@ -289,6 +289,7 @@ export interface components {
       | 'treasure_hunt'
       | 'point_of_interest'
       | 'completion_requirement'
+      | 'character'
     /** CategoryProgress */
     CategoryProgress: {
       category: components['schemas']['Category']
