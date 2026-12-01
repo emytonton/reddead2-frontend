@@ -1,11 +1,12 @@
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import type { Category } from '@/i18n/messages'
+import { useAuth } from '@/auth/useAuth'
+import { type Category, UNTRACKED } from '@/i18n/messages'
 
 import { unwrap } from './client'
 import { useApi } from './context'
 import { applyStep, replaceProgress } from './progress'
-import type { Item, ItemProgress, Settings, Step } from './types'
+import type { Item, ItemProgress, ProgressSummary, Settings, Step } from './types'
 
 /** Maior categoria tem 180 itens; o limite da API é 500 por página. */
 const CATEGORY_PAGE = 500
@@ -18,6 +19,9 @@ export const keys = {
   progress: (category: Category) => ['progress', 'items', category] as const,
   settings: ['me', 'settings'] as const,
 }
+
+/** Visitante sem login: o progresso é "nada marcado ainda" (chaves separadas das da conta). */
+const GUEST = 'guest'
 
 /** Dados do usuário (somem no logout ou ao excluir a conta). */
 export const USER_KEYS = [['progress'], ['me']] as const
@@ -34,7 +38,7 @@ export function useCategories() {
   })
 }
 
-export function useCategoryItems(category: Category) {
+export function useCategoryItems(category: Category, enabled = true) {
   const api = useApi()
   return useQuery({
     queryKey: keys.items(category),
@@ -44,6 +48,7 @@ export function useCategoryItems(category: Category) {
       )
       return page.items
     },
+    enabled,
     ...CATALOG,
   })
 }
@@ -60,20 +65,59 @@ export function useItem(id: number) {
 
 export function useSummary() {
   const api = useApi()
+  const loggedIn = useAuth().session !== null
   return useQuery({
-    queryKey: keys.summary,
-    queryFn: () => unwrap(api.GET('/progress/summary')),
+    queryKey: loggedIn ? keys.summary : [GUEST, 'summary'],
+    queryFn: loggedIn
+      ? () => unwrap(api.GET('/progress/summary'))
+      : async (): Promise<ProgressSummary> => {
+          const categories = await unwrap(api.GET('/catalog/categories'))
+          const tracked = categories.filter((entry) => !UNTRACKED.includes(entry.category))
+          return {
+            total: tracked.reduce((sum, entry) => sum + entry.total, 0),
+            completed: 0,
+            percent: 0,
+            categories: tracked.map((entry) => ({
+              category: entry.category,
+              total: entry.total,
+              completed: 0,
+              percent: 0,
+              steps_total: entry.total,
+              steps_completed: 0,
+            })),
+          }
+        },
+  })
+}
+
+/** Primeiros itens que ainda faltam numa categoria (vitrine do diário). */
+export function useMissing(category: Category, limit: number) {
+  const api = useApi()
+  const loggedIn = useAuth().session !== null
+  return useQuery({
+    queryKey: [loggedIn ? 'progress' : GUEST, 'missing', category, limit],
+    queryFn: async () => {
+      const page = await unwrap(
+        loggedIn
+          ? api.GET('/progress/missing', { params: { query: { category, limit } } })
+          : api.GET('/catalog/items', { params: { query: { category, limit } } }),
+      )
+      return page.items
+    },
   })
 }
 
 export function useCategoryProgress(category: Category | undefined) {
   const api = useApi()
+  const loggedIn = useAuth().session !== null
+  const fetchProgress = (value: Category) =>
+    loggedIn
+      ? unwrap(api.GET('/progress/items', { params: { query: { category: value } } }))
+      : Promise.resolve<ItemProgress[]>([])
   return useQuery({
-    queryKey: keys.progress(category ?? 'mission'),
+    queryKey: loggedIn ? keys.progress(category ?? 'mission') : [GUEST, 'items', category],
     // Sem categoria (item ainda carregando), não busca.
-    queryFn: category
-      ? () => unwrap(api.GET('/progress/items', { params: { query: { category } } }))
-      : skipToken,
+    queryFn: category ? () => fetchProgress(category) : skipToken,
   })
 }
 

@@ -14,8 +14,10 @@ import { CategoryPage } from '@/pages/CategoryPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { filtersSchema } from '@/pages/filters'
 import { ItemPage } from '@/pages/ItemPage'
+import { LegalPage } from '@/pages/LegalPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { ResetPasswordPage } from '@/pages/ResetPasswordPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 
 import { AppLayout, RootLayout, RouteError } from './layout'
@@ -49,14 +51,29 @@ const loginRoute = createRoute({
   component: LoginPage,
 })
 
+/** Destino do e-mail de redefinição de senha (o Supabase abre a sessão de recuperação). */
+const resetPasswordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/reset-password',
+  component: ResetPasswordPage,
+})
+
+const termsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/terms',
+  component: () => <LegalPage document="terms" />,
+})
+
+const privacyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/privacy',
+  component: () => <LegalPage document="privacy" />,
+})
+
+/** O app é aberto para visitantes; só o que é da conta pede login. */
 const appRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'app',
-  beforeLoad: ({ context, location }) => {
-    if (!context.auth.session) {
-      throw redirect({ to: '/login', search: { redirect: location.href } })
-    }
-  },
   component: AppLayout,
 })
 
@@ -106,11 +123,19 @@ const itemRoute = createRoute({
 const settingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/settings',
+  beforeLoad: ({ context, location }) => {
+    if (!context.auth.session) {
+      throw redirect({ to: '/login', search: { redirect: location.href } })
+    }
+  },
   component: SettingsPage,
 })
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
+  resetPasswordRoute,
+  termsRoute,
+  privacyRoute,
   appRoute.addChildren([dashboardRoute, categoryRoute, itemRoute, settingsRoute]),
 ])
 
@@ -119,6 +144,7 @@ export function createAppRouter(auth: AuthState, history?: RouterHistory) {
     routeTree,
     context: { auth },
     scrollRestoration: true,
+    defaultViewTransition: true,
     ...(history ? { history } : {}),
   })
 }

@@ -1,8 +1,10 @@
+import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { type KeyboardEvent, useState } from 'react'
 
 import { stepCount } from '@/api/progress'
 import { useStepMutation } from '@/api/queries'
 import type { Item, ItemProgress, Step } from '@/api/types'
+import { useAuth } from '@/auth/useAuth'
 import { format, localName } from '@/i18n/messages'
 import { useI18n } from '@/i18n/useI18n'
 
@@ -15,7 +17,15 @@ interface Props {
 export function StepControls({ item, progress }: Props) {
   const { language, t } = useI18n()
   const mutation = useStepMutation(item)
+  const loggedIn = useAuth().session !== null
+  const navigate = useNavigate()
+  const here = useRouterState({ select: (state) => state.location.href })
   const change = (step: Step, count: number) => {
+    // Visitante pode ver tudo; para salvar, precisa entrar (e volta para cá depois).
+    if (!loggedIn) {
+      void navigate({ to: '/login', search: { redirect: here } })
+      return
+    }
     mutation.mutate({ step, count })
   }
 
@@ -44,13 +54,13 @@ export function StepControls({ item, progress }: Props) {
             key={step.id}
             type="button"
             aria-pressed={done}
-            className="step"
+            className="tick"
             onClick={() => {
               change(step, done ? 0 : 1)
             }}
           >
-            <span aria-hidden="true">{done ? '✔' : '○'}</span> {name}
-            {step.optional && <span className="text-xs text-dust"> ({t.item.optional})</span>}
+            {name}
+            {step.optional && <span className="text-xs opacity-70">({t.item.optional})</span>}
           </button>
         )
       })}
@@ -94,14 +104,14 @@ function CountStep({ name, count, total, totalLabel, onCommit }: CountStepProps)
         min={0}
         max={total}
         value={draft}
-        className="field w-20"
+        className="field w-16 text-center"
         onChange={(event) => {
           setDraft(event.target.value)
         }}
         onBlur={commit}
         onKeyDown={onKeyDown}
       />
-      <span className="text-dust">{totalLabel}</span>
+      <span className="opacity-70">{totalLabel}</span>
     </label>
   )
 }

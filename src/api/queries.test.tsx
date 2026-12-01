@@ -46,6 +46,14 @@ describe('catálogo', () => {
     const { result } = renderHook(() => useCategoryProgress(undefined), { wrapper })
     expect(result.current.fetchStatus).toBe('idle')
   })
+
+  it('visitante não tem progresso salvo', async () => {
+    const { wrapper } = apiWrapper(undefined, false)
+    const { result } = renderHook(() => useCategoryProgress('animal'), { wrapper })
+    await waitFor(() => {
+      expect(result.current.data).toEqual([])
+    })
+  })
 })
 
 describe('useStepMutation', () => {

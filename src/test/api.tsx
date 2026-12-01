@@ -4,6 +4,9 @@ import type { ReactNode } from 'react'
 
 import { createApiClient } from '@/api/client'
 import { ApiContext } from '@/api/context'
+import { AuthContext, type AuthState } from '@/auth/context'
+
+import { fakeSession } from './auth'
 
 import { server } from './server'
 
@@ -16,12 +19,16 @@ export function testQueryClient() {
 }
 
 /** Providers de API + React Query para testar hooks isolados. */
-export function apiWrapper(queryClient = testQueryClient()) {
+export function apiWrapper(queryClient = testQueryClient(), loggedIn = true) {
   const api = createApiClient(API, () => Promise.resolve('token-1'))
+  // Só a sessão importa para os hooks de dados; as ações de login não são usadas aqui.
+  const auth = { session: loggedIn ? fakeSession() : null } as AuthState
   function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>
-        <ApiContext value={api}>{children}</ApiContext>
+        <AuthContext value={auth}>
+          <ApiContext value={api}>{children}</ApiContext>
+        </AuthContext>
       </QueryClientProvider>
     )
   }
