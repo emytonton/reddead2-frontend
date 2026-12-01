@@ -1,4 +1,12 @@
-import { CATEGORIES, CHAPTERS, format, localName, messages } from './messages'
+import {
+  CATEGORIES,
+  CHAPTERS,
+  descriptionExcerpt,
+  familyOf,
+  format,
+  localName,
+  messages,
+} from './messages'
 
 function keys(value: unknown, prefix = ''): string[] {
   if (typeof value !== 'object' || value === null) return [prefix]
@@ -12,7 +20,9 @@ describe('messages', () => {
 
   it('lista categorias e capítulos na ordem do jogo', () => {
     expect(CATEGORIES[0]).toBe('mission')
-    expect(CATEGORIES).toHaveLength(19)
+    expect(CATEGORIES).toHaveLength(20)
+    expect(familyOf('animal')).toBe('nature')
+    expect(familyOf('character')).toBe('people')
     expect(CHAPTERS).toEqual([
       'chapter-1',
       'chapter-2',
@@ -42,5 +52,15 @@ describe('localName', () => {
 
   it('cai no inglês sem tradução', () => {
     expect(localName({ name_en: 'Card', name_pt: null }, 'pt')).toBe('Card')
+  })
+})
+
+describe('descriptionExcerpt', () => {
+  it('pega o primeiro parágrafo no idioma, com o inglês de reserva', () => {
+    const item = { description_en: 'One.\n\nTwo.', description_pt: 'Um.\n\nDois.' }
+    expect(descriptionExcerpt(item, 'pt')).toBe('Um.')
+    expect(descriptionExcerpt(item, 'en')).toBe('One.')
+    expect(descriptionExcerpt({ ...item, description_pt: null }, 'pt')).toBe('One.')
+    expect(descriptionExcerpt({ description_en: null, description_pt: null }, 'pt')).toBeNull()
   })
 })
