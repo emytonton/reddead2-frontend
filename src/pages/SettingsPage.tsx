@@ -2,9 +2,11 @@ import { type SubmitEvent, useState } from 'react'
 
 import { useDeleteData, useExportData, useSaveSettings, useSettings } from '@/api/queries'
 import type { DataExport, Settings } from '@/api/types'
+import { Photo } from '@/components/Photo'
 import { ErrorMessage, Loading } from '@/components/Status'
 import { CHAPTERS, type Language, messages } from '@/i18n/messages'
 import { useI18n } from '@/i18n/useI18n'
+import { scenePicture, useWiki } from '@/media/wiki'
 
 const LANGUAGES = Object.keys(messages) as Language[]
 
@@ -21,14 +23,32 @@ function download(data: DataExport) {
 export function SettingsPage() {
   const settings = useSettings()
 
-  if (settings.isPending) return <Loading />
-  if (settings.isError)
-    return <ErrorMessage error={settings.error} onRetry={() => void settings.refetch()} />
+  const { t } = useI18n()
+  const wiki = useWiki()
+  const scene = scenePicture(wiki.data, 'valentine')
 
   return (
-    <div className="flex flex-col gap-8">
-      <SettingsForm initial={settings.data} />
-      <DataSection />
+    <div className="paper min-h-svh">
+      <div className="mx-auto grid max-w-6xl gap-14 px-6 pt-32 pb-24 lg:grid-cols-[1fr_24rem]">
+        <div className="max-w-xl">
+          {settings.isPending && <Loading />}
+          {settings.isError && (
+            <ErrorMessage error={settings.error} onRetry={() => void settings.refetch()} />
+          )}
+          {settings.isSuccess && (
+            <div className="flex flex-col gap-16">
+              <SettingsForm initial={settings.data} />
+              <DataSection />
+            </div>
+          )}
+        </div>
+        <aside className="hidden lg:block">
+          <div className="print sticky top-28 rotate-2">
+            <Photo picture={scene} alt="" className="developed" ratio={3 / 4} />
+          </div>
+          <p className="sr-only">{t.app.title}</p>
+        </aside>
+      </div>
     </div>
   )
 }
@@ -45,14 +65,20 @@ function SettingsForm({ initial }: { initial: Settings }) {
 
   return (
     <form className="flex flex-col gap-4" onSubmit={onSubmit}>
-      <h1 className="font-display text-3xl">{t.settings.heading}</h1>
+      <header>
+        <p className="eyebrow text-blood">{t.app.title}</p>
+        <h1 className="title-display mt-2 text-6xl">{t.settings.heading}</h1>
+        <p className="mt-3 text-faded italic">{t.settings.intro}</p>
+      </header>
 
       <div className="flex flex-col gap-1 text-sm">
-        <label htmlFor="current-chapter">{t.settings.chapter}</label>
+        <label htmlFor="current-chapter" className="eyebrow text-faded">
+          {t.settings.chapter}
+        </label>
         <select
           id="current-chapter"
           aria-describedby="current-chapter-hint"
-          className="field"
+          className="field text-lg"
           value={draft.current_chapter ?? ''}
           onChange={(event) => {
             const chapter = CHAPTERS.find((value) => value === event.target.value) ?? null
@@ -66,17 +92,18 @@ function SettingsForm({ initial }: { initial: Settings }) {
             </option>
           ))}
         </select>
-        <p id="current-chapter-hint" className="text-xs text-dust">
+        <p id="current-chapter-hint" className="text-sm text-faded italic">
           {t.settings.chapterHint}
         </p>
       </div>
 
       <fieldset className="flex flex-col gap-1 text-sm">
-        <legend>{t.settings.language}</legend>
+        <legend className="eyebrow mb-2 text-faded">{t.settings.language}</legend>
         {LANGUAGES.map((language) => (
-          <label key={language} className="flex items-center gap-2">
+          <label key={language} className="title-display flex items-center gap-3 text-xl">
             <input
               type="radio"
+              className="size-4 accent-blood"
               name="language"
               value={language}
               checked={draft.language === language}
@@ -89,7 +116,7 @@ function SettingsForm({ initial }: { initial: Settings }) {
         ))}
       </fieldset>
 
-      <button type="submit" className="btn btn-primary self-start" disabled={save.isPending}>
+      <button type="submit" className="btn btn-solid self-start" disabled={save.isPending}>
         {t.settings.save}
       </button>
       {save.isSuccess && <p role="status">{t.settings.saved}</p>}
@@ -106,12 +133,14 @@ function DataSection() {
 
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="font-display text-2xl">{t.settings.dataHeading}</h2>
+      <h2 className="title-display border-b-2 border-ink pb-2 text-4xl">
+        {t.settings.dataHeading}
+      </h2>
 
       <div className="flex flex-col gap-1">
         <button
           type="button"
-          className="btn self-start"
+          className="btn btn-ghost self-start"
           disabled={exportData.isPending}
           onClick={() => {
             exportData.mutate(undefined, { onSuccess: download })
@@ -119,7 +148,7 @@ function DataSection() {
         >
           {t.settings.export}
         </button>
-        <p className="text-xs text-dust">{t.settings.exportHint}</p>
+        <p className="text-sm text-faded italic">{t.settings.exportHint}</p>
         {exportData.isError && <ErrorMessage error={exportData.error} />}
       </div>
 
@@ -130,7 +159,7 @@ function DataSection() {
             <div className="flex gap-2">
               <button
                 type="button"
-                className="btn btn-danger"
+                className="btn btn-ghost text-blood"
                 disabled={deleteData.isPending}
                 onClick={() => {
                   deleteData.mutate(undefined, {
@@ -144,7 +173,7 @@ function DataSection() {
               </button>
               <button
                 type="button"
-                className="btn"
+                className="btn btn-ghost"
                 onClick={() => {
                   setConfirming(false)
                 }}
@@ -156,7 +185,7 @@ function DataSection() {
         ) : (
           <button
             type="button"
-            className="btn btn-danger self-start"
+            className="btn btn-ghost text-blood self-start"
             onClick={() => {
               setConfirming(true)
             }}
@@ -164,7 +193,7 @@ function DataSection() {
             {t.settings.delete}
           </button>
         )}
-        <p className="text-xs text-dust">{t.settings.deleteHint}</p>
+        <p className="text-sm text-faded italic">{t.settings.deleteHint}</p>
         {deleteData.isSuccess && <p role="status">{t.settings.deleted}</p>}
         {deleteData.isError && <ErrorMessage error={deleteData.error} />}
       </div>
